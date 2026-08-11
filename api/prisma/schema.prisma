@@ -1,0 +1,176 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id         String   @id @default(uuid())
+  email      String   @unique
+  username   String   @unique
+  password   String
+  profileImg String?
+  fullName   String
+  title      String?
+  role       Role     @default(USER)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  createdTasks  Task[]     @relation("TaskCreator")
+  assignedTasks Task[]     @relation("TaskMembers")
+  ledProjects   Project[]  @relation("ProjectLead")
+  teams         Team[]     @relation("TeamMembers")
+  comments      Comment[]
+  activities    Activity[]
+}
+
+model Project {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  priority    Priority @default(NOPRIORITY)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  startDate DateTime?
+  dueDate   DateTime?
+
+  lead   User   @relation("ProjectLead", fields: [leadId], references: [id])
+  leadId String
+
+  tasks Task[]
+}
+
+model Task {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  status      Status   @default(TODO)
+  priority    Priority @default(NOPRIORITY)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  startDate DateTime?
+  dueDate   DateTime?
+
+  createdBy   User   @relation("TaskCreator", fields: [createdById], references: [id])
+  createdById String
+
+  members User[] @relation("TaskMembers")
+
+  project   Project @relation(fields: [projectId], references: [id])
+  projectId String
+
+  teams  Team[]  @relation("TaskTeams")
+  labels Label[] @relation("TaskLabels")
+
+  resources Resource[]
+
+  parentTaskId String?
+  parentTask   Task?  @relation("SubTasks", fields: [parentTaskId], references: [id])
+  subTasks     Task[] @relation("SubTasks")
+
+  comments   Comment[]
+  activities Activity[]
+}
+
+model Resource {
+  id String @id @default(uuid())
+
+  file String?
+  link String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  task   Task   @relation(fields: [taskId], references: [id])
+  taskId String
+}
+
+model Label {
+  id   String @id @default(uuid())
+  name String @unique
+
+  tasks Task[] @relation("TaskLabels")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Team {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members User[] @relation("TeamMembers")
+  tasks   Task[] @relation("TaskTeams")
+}
+
+model Comment {
+  id      String @id @default(uuid())
+  content String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author   User   @relation(fields: [authorId], references: [id])
+  authorId String
+
+  task   Task   @relation(fields: [taskId], references: [id])
+  taskId String
+}
+
+model Activity {
+  id      String       @id @default(uuid())
+  type    ActivityType
+  content String
+
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id])
+  userId String
+
+  task   Task   @relation(fields: [taskId], references: [id])
+  taskId String
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Status {
+  TODO
+  DOING
+  COMPLETED
+  ONHOLD
+  BACKLOG
+}
+
+enum Priority {
+  NOPRIORITY
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum ActivityType {
+  CREATED
+  UPDATED
+  STATUS_CHANGED
+  PRIORITY_CHANGED
+  ASSIGNED
+  UNASSIGNED
+  COMMENTED
+}
