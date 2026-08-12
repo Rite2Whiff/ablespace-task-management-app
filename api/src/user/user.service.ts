@@ -1,0 +1,52 @@
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { PrismaService } from 'src/prisma.service';
+import { OAuth2Client } from 'google-auth-library';
+import jwt from 'jsonwebtoken';
+
+@Injectable()
+export class UserService {
+  private googleClient: OAuth2Client;
+  constructor(private prisma: PrismaService) {
+    this.googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+  }
+
+  async googleAuth(googleToken: string) {
+    const ticket = await this.googleClient.verifyIdToken({
+      idToken: googleToken,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const payload = ticket.getPayload();
+
+    if (!payload || !payload.sub || !payload.email) {
+      throw new UnauthorizedException('Invalid Google token');
+    }
+
+    const googleId = payload.sub;
+
+    let user = await this.prisma.user.findUnique({
+      where: { googleId },
+    });
+
+    if (!user) {
+      user = await this.prisma.user.create({
+        data: {
+          googleId,
+          email: payload.email,
+          fullName: payload.name ?? ' ',
+          profileImg: payload.picture,
+        },
+      });
+      return { message: 'User successfully signed up', user };
+    }
+
+    if (!process.env.JWT_SECRET) {
+      throw new Error('No jwt secret found');
+    }
+    const token = jwt.sign(
+      { id: user.id, role: user.role },
+      process.env.JWT_SECRET,
+    );
+    return { message: 'User successfully logged in', token };
+  }
+}

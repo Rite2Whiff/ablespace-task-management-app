@@ -10,14 +10,13 @@ datasource db {
 
 model User {
   id         String   @id @default(uuid())
+  googleId   String   @unique
   email      String   @unique
-  username   String   @unique
-  password   String
+  username   String?  @unique
   profileImg String?
   fullName   String
   title      String?
   role       Role     @default(USER)
-
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
