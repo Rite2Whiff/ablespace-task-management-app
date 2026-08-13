@@ -1,7 +1,13 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { PrismaService } from 'src/prisma.service';
+import {
+  Injectable,
+  InternalServerErrorException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { PrismaService } from 'src/common/services/prisma.service';
+
 import { OAuth2Client } from 'google-auth-library';
 import jwt from 'jsonwebtoken';
+import { editUserDto } from './dto/edit-user.dto';
 
 @Injectable()
 export class UserService {
@@ -48,5 +54,31 @@ export class UserService {
       process.env.JWT_SECRET,
     );
     return { message: 'User successfully logged in', token };
+  }
+
+  async editUser(userId: string, userDetails: editUserDto) {
+    try {
+      const editUser = await this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          username: userDetails.username,
+          title: userDetails.title,
+          fullName: userDetails.fullName,
+        },
+      });
+      return { message: 'User successfully edited', editUser };
+    } catch (error) {
+      console.log(error);
+      throw new InternalServerErrorException(
+        'Something went wrong while editing the user',
+      );
+    }
+  }
+
+  async getMe(userId: string) {
+    const findUser = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+    return { findUser };
   }
 }
