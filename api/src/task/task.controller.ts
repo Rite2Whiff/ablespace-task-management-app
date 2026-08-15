@@ -9,7 +9,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { TaskService } from './task.service';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { createTaskSchema, type CreateTaskDto } from './dto/create-task.dto';
 
 import { AuthGuard } from 'src/common/guards/aut.guard';
@@ -22,12 +22,12 @@ export class TaskController {
 
   @Post()
   @UseGuards(AuthGuard)
-  @UseInterceptors(FileInterceptor('files'))
+  @UseInterceptors(FilesInterceptor('files'))
   createTask(
     @Body() body: CreateTaskDto,
-    @UploadedFile() file: { filePath: string; mimetype: string },
+    @UploadedFiles() files: Express.Multer.File[],
     @Req() request: Request,
   ) {
-    return this.taskService.createTask(request.user!.id, body, file);
+    return this.taskService.createTask(request.user!.id, body, files);
   }
 }

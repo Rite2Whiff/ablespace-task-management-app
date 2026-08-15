@@ -5,6 +5,21 @@ export const fileSchema = z.object({
   mimetype: z.string().min(1, 'MIME type is required'),
 });
 
+export const lablesSche = z.array(
+  z.object({
+    name: z.string(),
+  }),
+);
+
+export const jsonArray = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => {
+    if (typeof value === 'string') {
+      return JSON.parse(value) as unknown;
+    }
+
+    return value;
+  }, schema);
+
 export const createTaskSchema = z.object({
   title: z.string().min(10).max(50),
   description: z.string().min(10).max(100).optional(),
@@ -14,15 +29,18 @@ export const createTaskSchema = z.object({
   priority: z
     .enum(['NOPRIORITY', 'LOW', 'MEDIUM', 'HIGH', 'URGENT'])
     .optional(),
-  resources: z.array(
-    z.object({
-      name: z.string(),
-      link: z.url().optional(),
-      fileIndex: z.number().optional(),
-    }),
+  resources: jsonArray(
+    z.array(
+      z.object({
+        name: z.string(),
+        url: z.url().optional(),
+        type: z.enum(['FILE', 'LINK']),
+        fileIndex: z.number().optional(),
+      }),
+    ),
   ),
   files: z.array(fileSchema.optional()).optional(),
-  labels: z.array(z.object({ name: z.string() })),
+  labels: jsonArray(z.array(z.object({ name: z.string() }))),
   startDate: z.coerce.date().optional(),
   dueDate: z.coerce.date().optional(),
   parentTaskId: z.uuid().optional(),

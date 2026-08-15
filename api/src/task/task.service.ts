@@ -1,51 +1,94 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/common/services/prisma.service';
-import { CreateTaskDto } from './dto/create-task.dto';
+import { CreateTaskDto, createTaskSchema } from './dto/create-task.dto';
 import { StorageSerivce } from 'src/common/services/storage.service';
 
 @Injectable()
 export class TaskService {
   constructor(
-    private prisma: PrismaService,
-    private storageService: StorageSerivce,
+    private readonly prisma: PrismaService,
+    private readonly storageService: StorageSerivce,
   ) {}
 
   async createTask(
     userId: string,
     taskBody: CreateTaskDto,
-    file: { filePath: string; mimetype: string },
+    files: Express.Multer.File[],
   ) {
-    await this.storageService.storeFile(file);
+    const result = createTaskSchema.safeParse(taskBody);
+
+    if (!result.success) {
+      throw new BadRequestException(result.error);
+    }
+
+    const fileArray = await this.storageService.storeFiles(files);
+
+    const resources = result.data.resources.map((resource) => {
+      if (resource.type === 'LINK') {
+        return {
+          name: resource.name,
+          type: resource.type,
+          url: resource.url,
+        };
+      }
+
+      const file = fileArray[resource.fileIndex!];
+
+      if (!file) {
+        throw new BadRequestException(
+          `Invalid fileIndex: ${resource.fileIndex}`,
+        );
+      }
+
+      return {
+        name: resource.name,
+        type: resource.type,
+        s3Key: file.key,
+        mimeType: file.mimetype,
+      };
+    });
 
     const task = await this.prisma.task.create({
       data: {
-        title: taskBody.title,
-        description: taskBody.description,
-        status: taskBody.status,
-        priority: taskBody.priority,
-        startDate: taskBody.startDate,
-        dueDate: taskBody.dueDate,
+        title: result.data.title,
+        description: result.data.description,
+        status: result.data.status,
+        priority: result.data.priority,
+        startDate: result.data.startDate,
+        dueDate: result.data.dueDate,
+
         createdBy: {
-          connect: { id: userId },
+          connect: {
+            id: userId,
+          },
         },
+
         project: {
-          connect: { id: taskBody.projectId },
+          connect: {
+            id: result.data.projectId,
+          },
         },
+
         labels: {
-          connectOrCreate: taskBody.labels.map((label) => ({
-            where: { name: label.name },
-            create: { name: label.name },
+          connectOrCreate: result.data.labels.map((label) => ({
+            where: {
+              name: label.name,
+            },
+            create: {
+              name: label.name,
+            },
           })),
         },
+
         resources: {
-          create: taskBody.resources.map((resource) => ({
-            name: resource.name,
-            link: resource.link,
-            file: taskBody.files,
-          })),
+          create: resources,
         },
       },
     });
-    return { message: 'Task successfully connected', task };
+
+    return {
+      message: 'Task successfully created',
+      task,
+    };
   }
 }
