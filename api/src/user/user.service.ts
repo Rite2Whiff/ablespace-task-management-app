@@ -52,7 +52,21 @@ export class UserService {
         process.env.JWT_SECRET,
       );
 
-      return { message: 'User successfully signed up', user, token };
+      return {
+        message: 'User successfully signed up',
+        token,
+        user: {
+          id: user.id,
+          email: user.email,
+          username: user.username,
+          profileIMg: user.profileImg,
+          fullName: user.fullName,
+          title: user.title,
+          role: user.role,
+          createdAt: user.createdAt,
+          updatedAt: user.updatedAt,
+        },
+      };
     }
 
     if (!process.env.JWT_SECRET) {
@@ -62,7 +76,21 @@ export class UserService {
       { id: user.id, role: user.role },
       process.env.JWT_SECRET,
     );
-    return { message: 'User successfully logged in', token, user };
+    return {
+      message: 'User successfully logged in',
+      token,
+      user: {
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        profileIMg: user.profileImg,
+        fullName: user.fullName,
+        title: user.title,
+        role: user.role,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+      },
+    };
   }
 
   async editUser(userId: string, userDetails: editUserDto) {

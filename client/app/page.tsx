@@ -63,7 +63,7 @@ export default function Home() {
                 "h-10 w-full rounded-full bg-[#171717] text-sm text-white"
               }
             >
-              Continue as Guest
+              Sign in with google
             </Button>
           </div>
         </div>
