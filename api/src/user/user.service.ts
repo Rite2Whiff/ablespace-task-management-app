@@ -43,7 +43,16 @@ export class UserService {
           profileImg: payload.picture,
         },
       });
-      return { message: 'User successfully signed up', user };
+
+      if (!process.env.JWT_SECRET) {
+        throw new Error('No jwt secret found');
+      }
+      const token = jwt.sign(
+        { id: user.id, role: user.role },
+        process.env.JWT_SECRET,
+      );
+
+      return { message: 'User successfully signed up', user, token };
     }
 
     if (!process.env.JWT_SECRET) {
@@ -53,7 +62,7 @@ export class UserService {
       { id: user.id, role: user.role },
       process.env.JWT_SECRET,
     );
-    return { message: 'User successfully logged in', token };
+    return { message: 'User successfully logged in', token, user };
   }
 
   async editUser(userId: string, userDetails: editUserDto) {

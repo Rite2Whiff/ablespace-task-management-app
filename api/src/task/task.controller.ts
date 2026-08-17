@@ -24,7 +24,7 @@ export class TaskController {
   @UseGuards(AuthGuard)
   @UseInterceptors(FilesInterceptor('files'))
   createTask(
-    @Body() body: CreateTaskDto,
+    @Body(new ZodValidationPipe(createTaskSchema)) body: CreateTaskDto,
     @UploadedFiles() files: Express.Multer.File[],
     @Req() request: Request,
   ) {
