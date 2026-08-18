@@ -3,13 +3,16 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/authContext";
 import { Pyramid } from "lucide-react";
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 export default function Home() {
-  const { googleAuth, user } = useAuth();
+  const { googleAuth } = useAuth();
+  const router = useRouter();
 
   useEffect(() => {
     function handleGoogleResponse(response) {
       googleAuth(response.credential);
+      router.push("/dashboard");
     }
 
     const checkGoogle = setInterval(() => {
@@ -26,7 +29,7 @@ export default function Home() {
     }, 100);
 
     return () => clearInterval(checkGoogle);
-  }, [googleAuth]);
+  }, [googleAuth, router]);
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center ">

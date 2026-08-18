@@ -59,7 +59,7 @@ export class UserService {
           id: user.id,
           email: user.email,
           username: user.username,
-          profileIMg: user.profileImg,
+          profileImg: user.profileImg,
           fullName: user.fullName,
           title: user.title,
           role: user.role,
@@ -83,7 +83,7 @@ export class UserService {
         id: user.id,
         email: user.email,
         username: user.username,
-        profileIMg: user.profileImg,
+        profileImg: user.profileImg,
         fullName: user.fullName,
         title: user.title,
         role: user.role,
@@ -116,6 +116,23 @@ export class UserService {
     const findUser = await this.prisma.user.findUnique({
       where: { id: userId },
     });
-    return { findUser };
+
+    if (!findUser) {
+      throw new UnauthorizedException('You are not authorized');
+    }
+
+    return {
+      user: {
+        id: findUser.id,
+        email: findUser.email,
+        username: findUser.username,
+        profileImg: findUser.profileImg,
+        fullName: findUser.fullName,
+        title: findUser.title,
+        role: findUser.role,
+        createdAt: findUser.createdAt,
+        updatedAt: findUser.updatedAt,
+      },
+    };
   }
 }

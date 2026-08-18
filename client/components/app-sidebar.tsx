@@ -8,6 +8,7 @@ import {
   BookOpen,
   Bot,
   Briefcase,
+  ClipboardList,
   Command,
   Frame,
   GalleryVerticalEnd,
@@ -59,12 +60,13 @@ const data = {
       isActive: true,
       items: [
         {
-          icon: ArrowDown,
-          title: "Projects",
+          icon: ClipboardList,
+          title: "Tasks",
           url: "#",
         },
         {
-          title: "Tasks",
+          icon: GalleryVerticalEnd,
+          title: "Projects",
           url: "#",
         },
       ],
@@ -76,14 +78,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
-        <TeamSwitcher teams={data.teams} />
+        <NavUser />
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={data.navMain} />
       </SidebarContent>
-      <SidebarFooter>
-        <NavUser user={data.user} />
-      </SidebarFooter>
+      <SidebarFooter></SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );
